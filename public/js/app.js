@@ -13,6 +13,15 @@ let allBookings      = [];
 let filterStatus     = 'open'; // 'open' | 'all' | 'mine'
 let currentInviteToken = null;
 
+// Simpele client-side cache: voorkomt onnodige API-calls bij tabwissels
+const _cache = {};
+function cacheGet(key) {
+  const e = _cache[key];
+  return (e && Date.now() - e.ts < 45_000) ? e.data : null;
+}
+function cacheSet(key, data) { _cache[key] = { ts: Date.now(), data }; }
+function cacheInvalidate(...keys) { keys.forEach(k => delete _cache[k]); }
+
 /* ── Wachtwoordvalidatie ──────────────────────────────────── */
 function validatePassword(pw) {
   if (pw.length < 8)        return 'Wachtwoord moet minimaal 8 tekens zijn';
@@ -804,9 +813,13 @@ async function markPaid(bookingId) {
 }
 
 /* ── Bookings list + filters ──────────────────────────────── */
-async function loadBookings() {
+async function loadBookings(force = false) {
+  const key = 'bookings';
+  const cached = !force && cacheGet(key);
+  if (cached) { allBookings = cached; applyFilters(); return; }
   const res = await api('/api/bookings');
   allBookings = await res.json();
+  cacheSet(key, allBookings);
   applyFilters();
 }
 
@@ -1228,7 +1241,7 @@ async function handleDetailSave(id) {
     const res  = await api(`/api/bookings/${id}`, { method: 'PUT', body });
     const data = await res.json();
     if (!res.ok) return showError('detail-error', data.error);
-    hideDetailModal(true); loadBookings(); loadCalendar();
+    hideDetailModal(true); loadBookings(true); loadCalendar(true);
     showToast(scope === 'future' ? 'Reeks bijgewerkt' : 'Wijzigingen opgeslagen');
   };
 
@@ -1256,7 +1269,7 @@ async function handleJoinBooking() {
   const data = await res.json();
   if (!res.ok) return showError('detail-error', data.error);
   currentInviteToken = null;
-  hideDetailModal(true); loadBookings(); loadCalendar();
+  hideDetailModal(true); loadBookings(true); loadCalendar(true);
 }
 
 async function handleLeaveBooking() {
@@ -1264,7 +1277,7 @@ async function handleLeaveBooking() {
   const res  = await api(`/api/bookings/${currentDetailId}/join`, { method: 'DELETE' });
   const data = await res.json();
   if (!res.ok) return showError('detail-error', data.error);
-  hideDetailModal(true); loadBookings(); loadCalendar();
+  hideDetailModal(true); loadBookings(true); loadCalendar(true);
 }
 
 function handleLeaveAsOrganizer(b) {
@@ -1280,7 +1293,7 @@ function handleLeaveAsOrganizer(b) {
     const res  = await api(`/api/bookings/${b.id}/join`, { method: 'DELETE' });
     const data = await res.json();
     if (!res.ok) return showError('detail-error', data.error);
-    hideDetailModal(true); loadBookings(); loadCalendar();
+    hideDetailModal(true); loadBookings(true); loadCalendar(true);
   };
   document.getElementById('confirm-modal').classList.remove('hidden');
 }
@@ -1300,14 +1313,14 @@ async function handleAddGuest(bookingId) {
   const res  = await api(`/api/bookings/${bookingId}/guests`, { method: 'POST', body: { guest_name: name } });
   const data = await res.json();
   if (!res.ok) return showError('guest-error', data.error);
-  showDetailModal(bookingId); loadBookings(); loadCalendar();
+  showDetailModal(bookingId); loadBookings(true); loadCalendar(true);
 }
 
 async function handleRemoveGuest(bookingId, guestId) {
   const res  = await api(`/api/bookings/${bookingId}/guests/${guestId}`, { method: 'DELETE' });
   const data = await res.json();
   if (!res.ok) return showError('detail-error', data.error);
-  showDetailModal(bookingId); loadBookings(); loadCalendar();
+  showDetailModal(bookingId); loadBookings(true); loadCalendar(true);
 }
 
 function handleDeleteBooking() {
@@ -1327,7 +1340,7 @@ function handleDeleteBooking() {
       const res  = await api(url, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) return showError('detail-error', data.error);
-      hideDetailModal(true); loadBookings(); loadCalendar();
+      hideDetailModal(true); loadBookings(true); loadCalendar(true);
     };
     document.getElementById('confirm-modal').classList.remove('hidden');
   };
@@ -1513,7 +1526,7 @@ async function handleCreateBooking(e) {
     const res  = await api(`/api/bookings/${bookingEditId}`, { method: 'PUT', body });
     const data = await res.json();
     if (!res.ok) return showError('booking-error', data.error);
-    hideNewBookingModal(); loadBookings(); loadCalendar();
+    hideNewBookingModal(); loadBookings(true); loadCalendar(true);
   } else {
     const isReeks = document.getElementById('b-reeks').checked;
     if (isReeks) {
@@ -1529,7 +1542,7 @@ async function handleCreateBooking(e) {
     const res  = await api('/api/bookings', { method: 'POST', body });
     const data = await res.json();
     if (!res.ok) return showError('booking-error', data.error);
-    hideNewBookingModal(); loadBookings(); loadCalendar();
+    hideNewBookingModal(); loadBookings(true); loadCalendar(true);
     if (isReeks) {
       showToast(`${data.count} potjes aangemaakt`);
       showDetailModal(data.ids[0]);
@@ -2655,11 +2668,19 @@ let calMonth  = new Date().getMonth() + 1; // 1-12
 let calFilter = 'all'; // 'all' | 'mine'
 let calData   = {};    // { "YYYY-MM-DD": [booking, ...] }
 
-async function loadCalendar() {
+async function loadCalendar(force = false) {
   const mineParam = calFilter === 'mine' ? '&mine=1' : '';
-  const res = await api(`/api/bookings/calendar?year=${calYear}&month=${calMonth}${mineParam}`);
-  if (!res.ok) return;
-  const bookings = await res.json();
+  const key = `cal-${calYear}-${calMonth}-${calFilter}`;
+  const cached = !force && cacheGet(key);
+  let bookings;
+  if (cached) {
+    bookings = cached;
+  } else {
+    const res = await api(`/api/bookings/calendar?year=${calYear}&month=${calMonth}${mineParam}`);
+    if (!res.ok) return;
+    bookings = await res.json();
+    cacheSet(key, bookings);
+  }
 
   // Groepeer per datum
   calData = {};
@@ -2834,19 +2855,19 @@ function setCalFilter(filter, btn) {
   calFilter = filter;
   document.querySelectorAll('.cal-filter-bar .seg-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  loadCalendar();
+  loadCalendar(true);
 }
 
 function calPrevMonth() {
   calMonth--;
   if (calMonth < 1) { calMonth = 12; calYear--; }
-  loadCalendar();
+  loadCalendar(true);
 }
 
 function calNextMonth() {
   calMonth++;
   if (calMonth > 12) { calMonth = 1; calYear++; }
-  loadCalendar();
+  loadCalendar(true);
 }
 
 /* ── Start ────────────────────────────────────────────────── */

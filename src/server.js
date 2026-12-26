@@ -1,14 +1,18 @@
 // Tijdzone instellen vóór alles, zodat SQLite datetime('now','localtime') klopt (#8)
 process.env.TZ = process.env.TZ || 'Europe/Amsterdam';
 
-const express = require('express');
-const helmet  = require('helmet');
-const session = require('express-session');
-const path = require('path');
-const fs = require('fs');
-const rateLimit = require('express-rate-limit');
+const express     = require('express');
+const helmet      = require('helmet');
+const compression = require('compression');
+const session     = require('express-session');
+const path        = require('path');
+const fs          = require('fs');
+const rateLimit   = require('express-rate-limit');
 
 const app = express();
+
+// Gzip-compressie voor alle responses (4–5× kleiner voor JS/CSS/JSON)
+app.use(compression());
 
 // Beveiligingsheaders
 app.use(helmet({
@@ -66,11 +70,15 @@ const writeLimiter = rateLimit({
   message: { error: 'Te veel verzoeken. Wacht even.' },
 });
 
-// Statische bestanden: JS/CSS mogen gecached worden, HTML nooit
+// Statische bestanden
+// - HTML nooit cachen (SPA entry-point)
+// - JS/CSS/afbeeldingen: 1 jaar immutable (versie zit in ?v=N query-string)
 app.use(express.static(path.join(__dirname, '..', 'public'), {
   setHeaders(res, filePath) {
     if (filePath.endsWith('.html')) {
       res.setHeader('Cache-Control', 'no-store');
+    } else if (/\.(js|css|png|jpg|webp|svg|ico|woff2?)$/.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     }
   },
 }));
