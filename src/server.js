@@ -10,8 +10,23 @@ const rateLimit = require('express-rate-limit');
 
 const app = express();
 
-// Beveiligingsheaders (#12)
-app.use(helmet({ contentSecurityPolicy: false }));
+// Beveiligingsheaders
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc:     ["'self'"],
+      scriptSrc:      ["'self'", "'unsafe-inline'"],
+      styleSrc:       ["'self'", "'unsafe-inline'"],
+      imgSrc:         ["'self'", "data:", "blob:"],
+      connectSrc:     ["'self'"],
+      fontSrc:        ["'self'"],
+      objectSrc:      ["'none'"],
+      baseUri:        ["'self'"],
+      formAction:     ["'self'"],
+      frameAncestors: ["'none'"],
+    },
+  },
+}));
 
 // Waarschuw bij ontbrekende SESSION_SECRET in productie (#1)
 if (!process.env.SESSION_SECRET) {
@@ -92,7 +107,7 @@ app.use('/api/push', require('./push').router);
 app.use('/api/admin', require('./admin'));
 app.use('/api/ical',  require('./ical'));
 app.use('/api/groups', writeLimiter, require('./groups'));
-app.use('/api/communities', require('./communities'));
+app.use('/api/communities', writeLimiter, require('./communities'));
 app.use('/api/notifications', require('./notifications').router);
 
 // SPA catch-all – alleen voor niet-API routes (#5 audit)

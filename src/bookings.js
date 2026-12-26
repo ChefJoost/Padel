@@ -203,7 +203,7 @@ router.get('/:id', requireAuth, (req, res) => {
   const booking = db.prepare(`
     SELECT
       b.id, b.title, b.location, b.date, b.start_time, b.end_time, b.notes,
-      b.created_by, b.is_private, b.invite_token, b.series_id,
+      b.created_by, b.is_private, b.invite_token, b.series_id, b.community_id,
       u.display_name AS creator_name,
       COUNT(p.id) + COALESCE((SELECT COUNT(*) FROM booking_guests bg WHERE bg.booking_id = b.id), 0) AS player_count,
       MAX(CASE WHEN p.user_id = ? THEN 1 ELSE 0 END) AS user_joined,
@@ -225,6 +225,14 @@ router.get('/:id', requireAuth, (req, res) => {
   // Privé: alleen toegankelijk voor aanmaker en deelnemers
   if (booking.is_private && booking.created_by !== userId && !booking.user_joined) {
     return res.status(403).json({ error: 'Dit is een privé potje' });
+  }
+
+  // Community-boeking: alleen leden mogen details zien
+  if (booking.community_id && booking.created_by !== userId && !booking.user_joined) {
+    const isMember = db.prepare(
+      'SELECT 1 FROM community_members WHERE community_id = ? AND user_id = ?'
+    ).get(booking.community_id, userId);
+    if (!isMember) return res.status(403).json({ error: 'Je bent geen lid van deze speelgroep' });
   }
 
   const regularPlayers = db.prepare(`
@@ -340,7 +348,7 @@ router.post('/', requireAuth, (req, res) => {
       ).all(communityId, userId);
       for (const { user_id } of members) {
         sendPushToUser(user_id, {
-          title: '🎾 Nieuw potje',
+          title: 'Nieuw potje',
           body:  `${creator?.display_name} heeft een reeks van ${ids.length} potjes aangemaakt`,
           url:   '/',
         }).catch(() => {});
@@ -363,7 +371,7 @@ router.post('/', requireAuth, (req, res) => {
     ).all(communityId, userId);
     for (const { user_id } of members) {
       sendPushToUser(user_id, {
-        title: '🎾 Nieuw potje',
+        title: 'Nieuw potje',
         body:  `${creator?.display_name} heeft een nieuw potje aangemaakt op ${date}`,
         url:   '/',
       }).catch(() => {});
@@ -618,10 +626,13 @@ router.delete('/:id/join', requireAuth, (req, res) => {
   res.json({ success: true });
 
   // Push naar organisator als er een plek vrijkomt (was vol)
-  if (countBefore >= 4 && booking.created_by !== userId) {
+  const bookingMaxP = db.prepare(
+    'SELECT COALESCE(c.max_players, 4) AS max_players FROM bookings b LEFT JOIN communities c ON c.id = b.community_id WHERE b.id = ?'
+  ).get(bookingId)?.max_players ?? 4;
+  if (countBefore >= bookingMaxP && booking.created_by !== userId) {
     const leaver = db.prepare('SELECT display_name FROM users WHERE id = ?').get(userId);
     sendPushToUser(booking.created_by, {
-      title: '🎾 Plek vrijgekomen',
+      title: 'Plek vrijgekomen',
       body:  `${leaver?.display_name} heeft zich afgemeld voor het potje op ${booking.date}`,
       url:   `/?potje=${bookingId}`,
     }).catch(() => {});
@@ -649,22 +660,27 @@ router.post('/:id/guests', requireAuth, (req, res) => {
     return res.status(403).json({ error: 'Alleen deelnemers kunnen een gast toevoegen' });
   }
 
-  // Capaciteitscheck
+  // Capaciteitscheck + INSERT in één transactie (voorkomt race condition)
   const guestBookingCommunity = db.prepare('SELECT COALESCE(c.max_players, 4) AS max_players FROM bookings b LEFT JOIN communities c ON c.id = b.community_id WHERE b.id = ?').get(bookingId);
   const guestMaxPlayers = guestBookingCommunity?.max_players ?? 4;
-  const counts = db.prepare(`
-    SELECT (SELECT COUNT(*) FROM participants WHERE booking_id = ?)
-         + (SELECT COUNT(*) FROM booking_guests WHERE booking_id = ?) AS total
-  `).get(bookingId, bookingId);
-  if (counts.total >= guestMaxPlayers) {
+
+  const addGuestTx = db.transaction(() => {
+    const counts = db.prepare(`
+      SELECT (SELECT COUNT(*) FROM participants WHERE booking_id = ?)
+           + (SELECT COUNT(*) FROM booking_guests WHERE booking_id = ?) AS total
+    `).get(bookingId, bookingId);
+    if (counts.total >= guestMaxPlayers) return null;
+    return db.prepare(
+      'INSERT INTO booking_guests (booking_id, guest_name, added_by) VALUES (?, ?, ?)'
+    ).run(bookingId, guest_name.trim(), userId);
+  });
+
+  const guestResult = addGuestTx();
+  if (!guestResult) {
     return res.status(409).json({ error: `De boeking is vol (${guestMaxPlayers} spelers)` });
   }
 
-  const result = db.prepare(
-    'INSERT INTO booking_guests (booking_id, guest_name, added_by) VALUES (?, ?, ?)'
-  ).run(bookingId, guest_name.trim(), userId);
-
-  res.status(201).json({ id: result.lastInsertRowid });
+  res.status(201).json({ id: guestResult.lastInsertRowid });
 });
 
 // Gast verwijderen (organisator of degene die gast toevoegde)

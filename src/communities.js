@@ -194,7 +194,11 @@ router.delete('/:id/leave', requireAuth, (req, res) => {
 // DELETE /api/communities/:id  → verwijderen (admin)
 router.delete('/:id', requireAuth, requireAdmin, (req, res) => {
   const communityId = parseInt(req.params.id, 10);
-  db.prepare('DELETE FROM communities WHERE id = ?').run(communityId);
+  db.transaction(() => {
+    // Ontkoppel boekingen zodat FK-constraint niet blokkeert
+    db.prepare('UPDATE bookings SET community_id = NULL WHERE community_id = ?').run(communityId);
+    db.prepare('DELETE FROM communities WHERE id = ?').run(communityId);
+  })();
   res.json({ success: true });
 });
 

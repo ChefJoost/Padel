@@ -115,6 +115,17 @@ migrate('ALTER TABLE bookings ADD COLUMN series_id TEXT');
 migrate('ALTER TABLE users ADD COLUMN ical_token TEXT');
 migrate('ALTER TABLE communities ADD COLUMN max_players INTEGER NOT NULL DEFAULT 4');
 
+// Indexes voor performance (veilig met IF NOT EXISTS)
+migrate('CREATE INDEX IF NOT EXISTS idx_participants_booking  ON participants(booking_id)');
+migrate('CREATE INDEX IF NOT EXISTS idx_participants_user     ON participants(user_id)');
+migrate('CREATE INDEX IF NOT EXISTS idx_members_user         ON community_members(user_id)');
+migrate('CREATE INDEX IF NOT EXISTS idx_bookings_date        ON bookings(date)');
+migrate('CREATE INDEX IF NOT EXISTS idx_bookings_community   ON bookings(community_id)');
+migrate('CREATE INDEX IF NOT EXISTS idx_bookings_created_by  ON bookings(created_by)');
+migrate('CREATE INDEX IF NOT EXISTS idx_bookings_series      ON bookings(series_id)');
+migrate('CREATE INDEX IF NOT EXISTS idx_notifications_user   ON notifications(user_id)');
+migrate('CREATE INDEX IF NOT EXISTS idx_messages_receiver    ON messages(receiver_id)');
+
 // Speelgroepen (communities) tabellen
 db.exec(`
   CREATE TABLE IF NOT EXISTS communities (
