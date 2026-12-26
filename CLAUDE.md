@@ -2,7 +2,11 @@
 
 ## Git-workflow
 - Werk en commit **direct op `main`**. Geen feature-branches, geen pull requests.
-- Push na elke logische reeks wijzigingen: `git push origin main`.
+- **Vóór elke push**: draai eerst `node scripts/smoke-test.mjs`. Push alleen als de test slaagt.
+- De pre-push hook doet dit automatisch — activeer hem aan het begin van elke sessie:
+  ```
+  git config core.hooksPath .githooks
+  ```
 - Railway deployt automatisch zodra main bijgewerkt is.
 
 ## Stack

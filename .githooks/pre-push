@@ -1,0 +1,3 @@
+#!/bin/sh
+# Smoke-test vóór elke push naar main — blokkeert de push bij fouten
+node scripts/smoke-test.mjs
