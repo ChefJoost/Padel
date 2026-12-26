@@ -601,6 +601,7 @@ body {
   border-radius: 20px 20px 0 0;
   width: 100%;
   max-height: 90vh;
+  overflow: hidden; /* voorkomt dat de header wegscrollt op Android Chrome */
   display: flex;
   flex-direction: column;
   animation: slideUp .25s cubic-bezier(.32,.72,0,1);
