@@ -1,25 +1,25 @@
 /* ============================================================
-   PADEL PLANNER — Apple-achtig design
+   PADEL POTJE — Veld design: court-geometrie, Barlow, 2px groene bovenlijn
    ============================================================ */
 
 :root {
-  --bg:               #F2F2F7;
+  --bg:               #F7F9F7;
   --surface:          #FFFFFF;
-  --separator:        rgba(60, 60, 67, 0.12);
-  --separator-opaque: #C6C6C8;
+  --separator:        rgba(42, 104, 64, 0.10);
+  --separator-opaque: #D8E8DC;
 
-  --green:      #34C759;
-  --green-dark: #248A3D;
-  --green-tint: rgba(52, 199, 89, 0.12);
-  --blue:       #007AFF;
-  --red:        #FF3B30;
-  --orange:     #FF9500;
-  --yellow:     #FFD60A;
-  --indigo:     #5856D6;
+  --green:      #2A6840;
+  --green-dark: #1A4A2A;
+  --green-tint: rgba(42, 104, 64, 0.08);
+  --blue:       #1E5C9A;
+  --red:        #C4452A;
+  --orange:     #D4760A;
+  --yellow:     #B89000;
+  --indigo:     #4A4A9A;
 
-  --text:   #000000;
-  --text-2: rgba(60, 60, 67, 0.60);
-  --text-3: rgba(60, 60, 67, 0.30);
+  --text:   #0F1F14;
+  --text-2: rgba(15, 31, 20, 0.52);
+  --text-3: rgba(15, 31, 20, 0.28);
 
   /* Aliassen – voorkomen dat ontbrekende variabelen op browser-defaults terugvallen */
   --border:         var(--separator-opaque);
@@ -29,8 +29,8 @@
   --bg-2:           var(--bg);
   --card:           var(--surface);
 
-  --radius:    12px;
-  --radius-sm: 10px;
+  --radius:    10px;
+  --radius-sm: 8px;
   --tab-bar-h: calc(49px + env(safe-area-inset-bottom, 0px));
   --nav-bar-h: 56px;
 }
@@ -38,12 +38,17 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  font-family: 'Barlow', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
+
+h1, h2, h3,
+.auth-title, .nav-title, .sheet-title,
+.booking-title, .cal-day-title, .profile-name,
+.section-header { font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif; }
 
 .hidden { display: none !important; }
 
@@ -56,12 +61,13 @@ body {
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: #162e1e;
+  background: #0F2416;
 }
 
 .auth-card {
   background: var(--surface);
   border-radius: 20px;
+  border-top: 2px solid var(--green);
   padding: 36px 24px 28px;
   width: 100%;
   max-width: 400px;
@@ -105,7 +111,7 @@ body {
   width: 100%;
   background: none;
   border: none;
-  color: var(--blue);
+  color: var(--green-dark);
   font-size: .9rem;
   font-family: inherit;
   cursor: pointer;
@@ -149,6 +155,7 @@ body {
 .field-group {
   background: var(--surface);
   border-radius: var(--radius);
+  border-top: 2px solid var(--green);
   overflow: hidden;
   margin-bottom: 20px;
 }
@@ -244,7 +251,7 @@ body {
   color: var(--text-2);
 }
 .field-row--editable input {
-  color: var(--blue);
+  color: var(--green-dark);
 }
 
 /* Toast melding */
@@ -314,7 +321,7 @@ body {
 
 .nav-bar {
   height: var(--nav-bar-h);
-  background: rgba(242, 242, 247, 0.85);
+  background: rgba(247, 249, 247, 0.90);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--separator);
@@ -471,6 +478,7 @@ body {
 .booking-card {
   background: var(--surface);
   border-radius: var(--radius);
+  border-top: 2px solid var(--green);
   padding: 16px;
   cursor: pointer;
   box-shadow: 0 1px 0 var(--separator), 0 2px 8px rgba(0,0,0,.04);
@@ -485,7 +493,7 @@ body {
   justify-content: space-between;
   padding-bottom: 10px;
   margin-bottom: 10px;
-  border-bottom: 1px solid rgba(52, 199, 89, 0.12);
+  border-bottom: 1px solid var(--separator);
 }
 .card-title {
   font-size: 1rem;
@@ -1034,6 +1042,7 @@ body {
 .stat-card {
   background: var(--surface);
   border-radius: var(--radius);
+  border-top: 2px solid var(--green);
   padding: 16px;
   text-align: center;
   box-shadow: 0 1px 0 var(--separator);
@@ -1426,6 +1435,7 @@ body {
 .buddy-card {
   background: var(--surface);
   border-radius: var(--radius);
+  border-top: 2px solid var(--green);
   padding: 12px 16px;
   margin-bottom: 8px;
   display: flex;
@@ -1740,7 +1750,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: #162e1e;
+  background: #0F2416;
 }
 
 .community-skip-hint {
@@ -1866,60 +1876,60 @@ body {
 }
 
 /* ══════════════════════════════════════════════
-   DONKERE MODUS
+   DONKERE MODUS — Veld nacht
 ══════════════════════════════════════════════ */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg:               #1C1C1E;
-    --surface:          #2C2C2E;
-    --separator:        rgba(255,255,255,.12);
-    --separator-opaque: #48484A;
+    --bg:               #0A1A0F;
+    --surface:          #122018;
+    --separator:        rgba(90, 158, 112, 0.12);
+    --separator-opaque: #1E3828;
 
-    --text:   #FFFFFF;
-    --text-2: rgba(235,235,245,.6);
-    --text-3: rgba(235,235,245,.3);
+    --text:   #E8F2EA;
+    --text-2: rgba(232, 242, 234, 0.55);
+    --text-3: rgba(232, 242, 234, 0.28);
 
-    --green-tint: rgba(52,199,89,.18);
+    --green-tint: rgba(42, 104, 64, 0.20);
   }
 
   body { background: var(--bg); }
 
   #auth-screen, #welcome-screen, #community-screen {
-    background: #0d2b1e;
+    background: #071209;
   }
 
-  .auth-card { background: #2C2C2E; }
+  .auth-card { background: #122018; }
 
   .field-group, .profile-hero, .stat-card, .booking-card,
-  .sheet, .buddy-item, .profile-stats { background: var(--surface); }
+  .sheet, .buddy-card, .profile-stats { background: var(--surface); }
 
   .sheet { border-top-color: var(--separator); }
 
   .cal-cell        { background: var(--surface); }
-  .cal-cell--today { background: var(--blue); }
+  .cal-cell--today { background: var(--green); }
   .cal-cell--other { background: transparent; color: var(--text-3); }
 
-  .seg-control, .filter-group { background: #3A3A3C; }
+  .seg-control, .filter-group { background: #0D1E12; }
   .seg-btn.active  { background: var(--surface); }
 
   input, select, textarea {
-    background: #3A3A3C;
+    background: #0D1E12;
     color: var(--text);
     border-color: var(--separator-opaque);
   }
 
-  .level-btn { background: #3A3A3C; color: var(--text); }
-  .level-btn.selected { background: var(--blue); color: #fff; }
+  .level-btn { background: #0D1E12; color: var(--text); }
+  .level-btn.selected { background: var(--green); color: #fff; }
 
-  .bottom-tab-bar { background: rgba(28,28,30,.92); border-top-color: var(--separator); }
+  .bottom-tab-bar { background: rgba(10,26,15,.92); border-top-color: var(--separator); }
 
-  .chat-bubble--me  { background: var(--blue); }
-  .chat-bubble--them { background: #3A3A3C; }
+  .chat-bubble--me  { background: var(--green); }
+  .chat-bubble--them { background: #0D1E12; }
   .chat-date-label  { color: var(--text-3); }
 
-  .community-result-item { background: #3A3A3C; }
-  .community-create-inline { background: #3A3A3C; }
-  .community-joined-item { background: rgba(52,199,89,.15); }
+  .community-result-item { background: #0D1E12; }
+  .community-create-inline { background: #0D1E12; }
+  .community-joined-item { background: rgba(42,104,64,.20); }
 
   .admin-stats { background: transparent; }
 
@@ -1929,7 +1939,7 @@ body {
   .cal-weekdays { background: var(--bg); }
 
   .notif-item          { background: var(--surface); }
-  .notif-item--unread  { background: rgba(0,122,255,.10); }
+  .notif-item--unread  { background: rgba(42,104,64,.15); }
   .buddy-request-card  { background: var(--surface); }
 }
 
