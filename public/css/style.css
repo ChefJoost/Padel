@@ -600,13 +600,16 @@ body {
   background: var(--bg);
   border-radius: 20px 20px 0 0;
   width: 100%;
+  /* svh = small viewport height: hoogte mét zichtbare URL-balk (Android Chrome 108+)
+     vh-fallback voor oudere browsers */
   max-height: 90vh;
-  overflow: hidden; /* voorkomt dat de header wegscrollt op Android Chrome */
+  max-height: 90svh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   animation: slideUp .25s cubic-bezier(.32,.72,0,1);
 }
-.sheet-tall { max-height: 92vh; }
+.sheet-tall { max-height: 92vh; max-height: 92svh; }
 @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 .sheet-handle { display: none; }
@@ -616,9 +619,16 @@ body {
   justify-content: space-between;
   padding: 14px 20px 12px;
   flex-shrink: 0;
+  border-bottom: 1px solid var(--separator);
 }
 .sheet-title  { font-size: 1rem; font-weight: 700; }
-.sheet-cancel { background: none; border: none; color: var(--text-2); font-size: .95rem; font-family: inherit; cursor: pointer; padding: 4px 0; min-width: 60px; }
+/* Sluitknop: grotere taptarget, duidelijkere kleur */
+.sheet-cancel {
+  background: none; border: none; color: var(--text); opacity: .55;
+  font-size: .95rem; font-family: inherit; cursor: pointer;
+  padding: 8px 4px; margin: -8px -4px; min-width: 60px;
+}
+.sheet-cancel:active { opacity: 1; }
 .sheet-done   { background: none; border: none; color: var(--green);   font-size: .95rem; font-weight: 600; font-family: inherit; cursor: pointer; padding: 4px 0; min-width: 60px; text-align: right; }
 
 .sheet-body {
