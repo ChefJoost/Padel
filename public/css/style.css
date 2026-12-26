@@ -21,6 +21,14 @@
   --text-2: rgba(60, 60, 67, 0.60);
   --text-3: rgba(60, 60, 67, 0.30);
 
+  /* Aliassen – voorkomen dat ontbrekende variabelen op browser-defaults terugvallen */
+  --border:         var(--separator-opaque);
+  --text-primary:   var(--text);
+  --text-secondary: var(--text-2);
+  --text-1:         var(--text);
+  --bg-2:           var(--bg);
+  --card:           var(--surface);
+
   --radius:    12px;
   --radius-sm: 10px;
   --tab-bar-h: calc(49px + env(safe-area-inset-bottom, 0px));

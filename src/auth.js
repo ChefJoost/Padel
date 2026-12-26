@@ -15,11 +15,13 @@ function saveAvatarFile(userId, dataUrl) {
   if (!match) return dataUrl; // niet herkend, ongewijzigd teruggeven
 
   const mime = match[1].toLowerCase();
-  // SVG kan JavaScript bevatten; weiger het (#4)
+  // SVG kan JavaScript bevatten; weiger het
   if (mime.includes('svg')) return null;
 
   const ext  = mime.split('/')[1].replace('jpeg', 'jpg').replace('+xml', '');
   const data = Buffer.from(match[2], 'base64');
+  // Max 2 MB
+  if (data.length > 2 * 1024 * 1024) return 'TOO_LARGE';
   const newFile = path.join(avatarsDir, `${userId}.${ext}`);
 
   // Verwijder eventuele oude avatarbestanden met een andere extensie (#9)
@@ -45,14 +47,19 @@ function validatePassword(pw) {
 router.post('/register', async (req, res) => {
   const { username, display_name, password, level } = req.body;
 
-  if (!username || !display_name || !password) {
+  const trimmedName     = (display_name || '').trim();
+  const trimmedUsername = (username || '').trim().toLowerCase();
+
+  if (!trimmedUsername || !trimmedName || !password) {
     return res.status(400).json({ error: 'Vul alle velden in' });
   }
+  if (trimmedName.length > 50)     return res.status(400).json({ error: 'Weergavenaam mag maximaal 50 tekens zijn' });
+  if (trimmedUsername.length > 30) return res.status(400).json({ error: 'Gebruikersnaam mag maximaal 30 tekens zijn' });
 
   const pwError = validatePassword(password);
   if (pwError) return res.status(400).json({ error: pwError });
 
-  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(username.toLowerCase());
+  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(trimmedUsername);
   if (existing) {
     return res.status(409).json({ error: 'Gebruikersnaam is al in gebruik' });
   }
@@ -61,14 +68,14 @@ router.post('/register', async (req, res) => {
     const hash = await bcrypt.hash(password, 12);
     const result = db.prepare(
       'INSERT INTO users (username, display_name, password_hash, level) VALUES (?, ?, ?, ?)'
-    ).run(username.toLowerCase(), display_name, hash, null);
+    ).run(trimmedUsername, trimmedName, hash, null);
 
     req.session.userId = result.lastInsertRowid;
-    req.session.displayName = display_name;
-    req.session.username = username.toLowerCase();
+    req.session.displayName = trimmedName;
+    req.session.username = trimmedUsername;
     req.session.level = null;
 
-    res.json({ success: true, userId: result.lastInsertRowid, display_name, username: username.toLowerCase(), level: null });
+    res.json({ success: true, userId: result.lastInsertRowid, display_name: trimmedName, username: trimmedUsername, level: null });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server fout bij registreren' });
@@ -113,19 +120,23 @@ router.post('/logout', (req, res) => {
   });
 });
 
-// Huidige gebruiker ophalen
+// Huidige gebruiker ophalen (altijd uit DB zodat sessie-stale data niet doorlekt)
 router.get('/me', (req, res) => {
   if (!req.session.userId) {
     return res.status(401).json({ error: 'Niet ingelogd' });
   }
-  const user = db.prepare('SELECT avatar, is_admin FROM users WHERE id = ?').get(req.session.userId);
+  const user = db.prepare('SELECT display_name, username, level, avatar, is_admin FROM users WHERE id = ?').get(req.session.userId);
+  if (!user) {
+    req.session.destroy(() => {});
+    return res.status(401).json({ error: 'Niet ingelogd' });
+  }
   res.json({
     userId:       req.session.userId,
-    display_name: req.session.displayName,
-    username:     req.session.username || null,
-    level:        req.session.level || null,
-    avatar:       user?.avatar || null,
-    is_admin:     !!user?.is_admin,
+    display_name: user.display_name,
+    username:     user.username || null,
+    level:        user.level || null,
+    avatar:       user.avatar || null,
+    is_admin:     !!user.is_admin,
   });
 });
 
@@ -166,6 +177,7 @@ router.put('/profile', async (req, res) => {
     if (avatarValue && avatarValue.startsWith('data:image/')) {
       const saved = saveAvatarFile(userId, avatarValue);
       if (saved === null) return res.status(400).json({ error: 'SVG-bestanden zijn niet toegestaan als avatar' });
+      if (saved === 'TOO_LARGE') return res.status(400).json({ error: 'Profielfoto mag maximaal 2 MB zijn' });
       avatarValue = saved;
     }
 
@@ -231,7 +243,7 @@ router.get('/users', (req, res) => {
     WHERE u.id != ? ${extra}
     GROUP BY u.id
     ORDER BY games_together DESC, u.display_name ASC
-    ${q ? 'LIMIT 20' : ''}
+    ${q ? 'LIMIT 20' : 'LIMIT 100'}
   `).all(...params);
 
   res.json(users);
