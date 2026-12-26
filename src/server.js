@@ -1,18 +1,22 @@
 // Tijdzone instellen vóór alles, zodat SQLite datetime('now','localtime') klopt (#8)
 process.env.TZ = process.env.TZ || 'Europe/Amsterdam';
 
-const express     = require('express');
-const helmet      = require('helmet');
-const compression = require('compression');
-const session     = require('express-session');
-const path        = require('path');
-const fs          = require('fs');
-const rateLimit   = require('express-rate-limit');
+const express   = require('express');
+const helmet    = require('helmet');
+const session   = require('express-session');
+const path      = require('path');
+const fs        = require('fs');
+const rateLimit = require('express-rate-limit');
 
 const app = express();
 
-// Gzip-compressie voor alle responses (4–5× kleiner voor JS/CSS/JSON)
-app.use(compression());
+// Gzip-compressie — optioneel zodat server ook start als package nog niet is geïnstalleerd
+try {
+  const compression = require('compression');
+  app.use(compression());
+} catch (_) {
+  console.warn('[server] compression niet beschikbaar, gzip overgeslagen');
+}
 
 // Beveiligingsheaders
 app.use(helmet({
