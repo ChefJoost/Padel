@@ -1189,9 +1189,28 @@ async function showDetailModal(id) {
   document.getElementById('detail-modal').classList.remove('hidden');
 }
 
-function hideDetailModal() {
+let _detailFromCalDay = false;
+
+function openDetailFromCalDay(id) {
+  _detailFromCalDay = true;
+  hideCalDayModal();
+  showDetailModal(id);
+}
+
+function hideDetailModal(skipCalDayReturn = false) {
   document.getElementById('detail-modal').classList.add('hidden');
   currentDetailId = null;
+  // URL opschonen als geopend via deep-link (?potje=X)
+  if (location.search.includes('potje=')) {
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+  // Terug naar kalenderdag als vandaaruit geopend
+  if (!skipCalDayReturn && _detailFromCalDay && currentCalDayDate) {
+    _detailFromCalDay = false;
+    openCalDay(currentCalDayDate);
+  } else {
+    _detailFromCalDay = false;
+  }
 }
 
 async function handleDetailSave(id) {
@@ -1209,7 +1228,7 @@ async function handleDetailSave(id) {
     const res  = await api(`/api/bookings/${id}`, { method: 'PUT', body });
     const data = await res.json();
     if (!res.ok) return showError('detail-error', data.error);
-    hideDetailModal(); loadBookings(); loadCalendar();
+    hideDetailModal(true); loadBookings(); loadCalendar();
     showToast(scope === 'future' ? 'Reeks bijgewerkt' : 'Wijzigingen opgeslagen');
   };
 
@@ -1237,7 +1256,7 @@ async function handleJoinBooking() {
   const data = await res.json();
   if (!res.ok) return showError('detail-error', data.error);
   currentInviteToken = null;
-  hideDetailModal(); loadBookings(); loadCalendar();
+  hideDetailModal(true); loadBookings(); loadCalendar();
 }
 
 async function handleLeaveBooking() {
@@ -1245,7 +1264,7 @@ async function handleLeaveBooking() {
   const res  = await api(`/api/bookings/${currentDetailId}/join`, { method: 'DELETE' });
   const data = await res.json();
   if (!res.ok) return showError('detail-error', data.error);
-  hideDetailModal(); loadBookings(); loadCalendar();
+  hideDetailModal(true); loadBookings(); loadCalendar();
 }
 
 function handleLeaveAsOrganizer(b) {
@@ -1261,7 +1280,7 @@ function handleLeaveAsOrganizer(b) {
     const res  = await api(`/api/bookings/${b.id}/join`, { method: 'DELETE' });
     const data = await res.json();
     if (!res.ok) return showError('detail-error', data.error);
-    hideDetailModal(); loadBookings(); loadCalendar();
+    hideDetailModal(true); loadBookings(); loadCalendar();
   };
   document.getElementById('confirm-modal').classList.remove('hidden');
 }
@@ -1308,7 +1327,7 @@ function handleDeleteBooking() {
       const res  = await api(url, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) return showError('detail-error', data.error);
-      hideDetailModal(); loadBookings(); loadCalendar();
+      hideDetailModal(true); loadBookings(); loadCalendar();
     };
     document.getElementById('confirm-modal').classList.remove('hidden');
   };
@@ -1449,7 +1468,7 @@ function showEditBookingModal() {
   // Reeks niet van toepassing bij bewerken
   document.getElementById('reeks-group').classList.add('hidden');
   document.getElementById('reeks-panel').classList.add('hidden');
-  hideDetailModal();
+  hideDetailModal(true);
   document.getElementById('booking-modal').classList.remove('hidden');
 }
 
@@ -1532,6 +1551,8 @@ function closeSheet(e) {
     hideGroupInfo();
     hideCommunityManage();
     closeNotifications();
+    hideCalDayModal();
+    hidePlayerModal();
   }
 }
 
@@ -2747,7 +2768,7 @@ function openCalDay(dateStr) {
         const badgeClass = joined ? 'cal-potje-badge--joined' : 'cal-potje-badge--past';
         const badgeText  = joined ? 'Jij hebt meegedaan' : `${b.player_count} speler${b.player_count !== 1 ? 's' : ''}`;
         const canOpen    = joined || isOrg;
-        return `<div class="field-row cal-potje-row${canOpen ? ' cal-potje-row--past' : ' cal-potje-row--past'}"${canOpen ? ` onclick="hideCalDayModal(); showDetailModal(${b.id})"` : ''} style="${canOpen ? 'cursor:pointer' : ''}">
+        return `<div class="field-row cal-potje-row${canOpen ? ' cal-potje-row--past' : ' cal-potje-row--past'}"${canOpen ? ` onclick="openDetailFromCalDay(${b.id})"` : ''} style="${canOpen ? 'cursor:pointer' : ''}">
           <div style="flex:1;min-width:0">
             <div class="cal-potje-meta">${b.start_time.slice(0,5)} – ${b.end_time.slice(0,5)}</div>
             <span class="cal-potje-badge ${badgeClass}">${badgeText}</span>
@@ -2780,7 +2801,7 @@ function openCalDay(dateStr) {
       }).join('');
       const avatarsHtml = miniAvatars ? `<div class="cal-mini-avatars">${miniAvatars}</div>` : '';
 
-      return `<div class="field-row cal-potje-row" onclick="hideCalDayModal(); showDetailModal(${b.id})">
+      return `<div class="field-row cal-potje-row" onclick="openDetailFromCalDay(${b.id})">
         <div style="flex:1;min-width:0">
           <div class="cal-potje-meta">${b.start_time.slice(0,5)} – ${b.end_time.slice(0,5)}</div>
           <span class="cal-potje-badge ${badgeClass}">${badgeText}</span>
